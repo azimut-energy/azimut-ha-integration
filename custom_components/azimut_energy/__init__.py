@@ -6,10 +6,11 @@ import asyncio
 import logging
 from collections.abc import Callable
 
+import aiomqtt
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
 
 from .const import (
     CONF_SERIAL,
@@ -17,17 +18,19 @@ from .const import (
     MQTT_PORT,
     MQTT_USE_TLS,
 )
-from .mqtt_client import AzimutMQTTClient
+from .mqtt_client import AzimutMQTTClient, MQTTNotConnectedError
 from .types import (
     BinarySensorDiscoveryPayload,
     DiscoveryPayload,
+    NumberDiscoveryPayload,
     PlanningPayload,
     StateValue,
+    SwitchDiscoveryPayload,
 )
 
 _LOGGER = logging.getLogger(__name__)
 
-PLATFORMS = ["sensor", "binary_sensor", "calendar"]
+PLATFORMS = ["sensor", "binary_sensor", "calendar", "number", "switch"]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -107,6 +110,14 @@ class AzimutMQTTCoordinator:
         ) = None
         self._binary_sensor_state_callback: Callable[[str, bool], None] | None = None
         self._planning_callback: Callable[[PlanningPayload | None], None] | None = None
+        self._number_discovery_callback: (
+            Callable[[NumberDiscoveryPayload], None] | None
+        ) = None
+        self._number_state_callback: Callable[[str, float], None] | None = None
+        self._switch_discovery_callback: (
+            Callable[[SwitchDiscoveryPayload], None] | None
+        ) = None
+        self._switch_state_callback: Callable[[str, str], None] | None = None
 
         # Set up MQTT client callbacks
         self._mqtt_client.set_discovery_callback(self._handle_discovery)
@@ -119,6 +130,10 @@ class AzimutMQTTCoordinator:
             self._handle_binary_sensor_state
         )
         self._mqtt_client.set_planning_callback(self._handle_planning)
+        self._mqtt_client.set_number_discovery_callback(self._handle_number_discovery)
+        self._mqtt_client.set_number_state_callback(self._handle_number_state)
+        self._mqtt_client.set_switch_discovery_callback(self._handle_switch_discovery)
+        self._mqtt_client.set_switch_state_callback(self._handle_switch_state)
 
     def set_discovery_callback(
         self, callback_func: Callable[[DiscoveryPayload], None]
@@ -153,6 +168,30 @@ class AzimutMQTTCoordinator:
     ) -> None:
         """Set callback for charge planning messages from calendar platform."""
         self._planning_callback = callback_func
+
+    def set_number_discovery_callback(
+        self, callback_func: Callable[[NumberDiscoveryPayload], None]
+    ) -> None:
+        """Set callback for number (setting) discovery messages."""
+        self._number_discovery_callback = callback_func
+
+    def set_number_state_callback(
+        self, callback_func: Callable[[str, float], None]
+    ) -> None:
+        """Set callback for number (setting) state messages."""
+        self._number_state_callback = callback_func
+
+    def set_switch_discovery_callback(
+        self, callback_func: Callable[[SwitchDiscoveryPayload], None]
+    ) -> None:
+        """Set callback for switch (setting) discovery messages."""
+        self._switch_discovery_callback = callback_func
+
+    def set_switch_state_callback(
+        self, callback_func: Callable[[str, str], None]
+    ) -> None:
+        """Set callback for switch (setting) state messages."""
+        self._switch_state_callback = callback_func
 
     @callback
     def _handle_discovery(self, payload: DiscoveryPayload) -> None:
@@ -191,6 +230,51 @@ class AzimutMQTTCoordinator:
         """Handle charge planning message from MQTT client."""
         if self._planning_callback:
             self._planning_callback(payload)
+
+    @callback
+    def _handle_number_discovery(self, payload: NumberDiscoveryPayload) -> None:
+        """Handle number discovery message from MQTT client."""
+        if self._number_discovery_callback:
+            self._number_discovery_callback(payload)
+
+    @callback
+    def _handle_number_state(self, state_topic: str, value: float) -> None:
+        """Handle number state message from MQTT client."""
+        if self._number_state_callback:
+            self._number_state_callback(state_topic, value)
+
+    @callback
+    def _handle_switch_discovery(self, payload: SwitchDiscoveryPayload) -> None:
+        """Handle switch discovery message from MQTT client."""
+        if self._switch_discovery_callback:
+            self._switch_discovery_callback(payload)
+
+    @callback
+    def _handle_switch_state(self, state_topic: str, payload: str) -> None:
+        """Handle switch state message from MQTT client."""
+        if self._switch_state_callback:
+            self._switch_state_callback(state_topic, payload)
+
+    async def async_publish(self, topic: str, payload: str) -> None:
+        """Publish a setting command to the device.
+
+        Raises HomeAssistantError when the broker is unreachable, so the
+        action that triggered the command fails visibly in the UI.
+        """
+        try:
+            await self._mqtt_client.publish(topic, payload)
+        except MQTTNotConnectedError as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="not_connected",
+                translation_placeholders={"host": self.host},
+            ) from err
+        except aiomqtt.MqttError as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="publish_failed",
+                translation_placeholders={"error": str(err)},
+            ) from err
 
     async def async_connect(self) -> bool:
         """Connect to MQTT broker."""

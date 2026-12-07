@@ -22,6 +22,9 @@ azimut-ha-integration/
 │   ├── mqtt_client.py       # MQTT client with auto-reconnect
 │   ├── sensor.py            # Sensor entities (dynamic discovery)
 │   ├── binary_sensor.py     # Connection status binary sensor
+│   ├── entity.py            # Shared base for setting entities (number, switch)
+│   ├── number.py            # Number settings (dynamic discovery, commands)
+│   ├── switch.py            # Switch settings (dynamic discovery, commands)
 │   ├── diagnostics.py       # Diagnostics export for troubleshooting
 │   ├── manifest.json        # HA integration manifest
 │   ├── strings.json         # UI strings (English base)

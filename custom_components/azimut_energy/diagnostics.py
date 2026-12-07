@@ -7,7 +7,15 @@ from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
-from .const import CONF_SERIAL, DOMAIN, MQTT_PORT
+from .const import (
+    CONF_SERIAL,
+    DOMAIN,
+    MQTT_PORT,
+    get_number_discovery_topic,
+    get_number_state_topic,
+    get_switch_discovery_topic,
+    get_switch_state_topic,
+)
 from .types import DiagnosticsData, MQTTStatistics, SensorInfo
 
 
@@ -16,6 +24,7 @@ async def async_get_config_entry_diagnostics(
 ) -> DiagnosticsData:
     """Return diagnostics for a config entry."""
     coordinator = hass.data[DOMAIN].get(entry.entry_id)
+    serial = entry.data.get(CONF_SERIAL)
 
     # Gather sensor information
     sensors_info: list[SensorInfo] = []
@@ -77,6 +86,10 @@ async def async_get_config_entry_diagnostics(
         "mqtt_topics": {
             "discovery": f"homeassistant/sensor/azen_{entry.data.get(CONF_SERIAL)}/+/config",
             "state": f"azen/{entry.data.get(CONF_SERIAL)}/sensor/+/state",
+            "number_discovery": get_number_discovery_topic(serial),
+            "number_state": get_number_state_topic(serial),
+            "switch_discovery": get_switch_discovery_topic(serial),
+            "switch_state": get_switch_state_topic(serial),
         },
         "mqtt_statistics": mqtt_stats,
         "sensors": {

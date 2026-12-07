@@ -188,9 +188,33 @@
       "sensor_count": {
         "name": "Ontdekte sensoren"
       }
+    },
+    "number": {
+      "soc_min": {
+        "name": "Minimaal laadniveau"
+      }
+    },
+    "switch": {
+      "abr": {
+        "name": "Adaptieve minimumreserve"
+      },
+      "smart_charging": {
+        "name": "Slim laden"
+      },
+      "anti_tripping": {
+        "name": "Anti-uitschakeling"
+      },
+      "led": {
+        "name": "LED-weergave"
+      }
+    }
+  },
+  "exceptions": {
+    "not_connected": {
+      "message": "Geen verbinding met de Azimut-batterij op {host}. De instelling is niet gewijzigd."
+    },
+    "publish_failed": {
+      "message": "Kan de instelling niet naar de Azimut-batterij sturen: {error}"
     }
   }
 }
-
-
-

@@ -188,6 +188,33 @@
       "sensor_count": {
         "name": "Discovered sensors"
       }
+    },
+    "number": {
+      "soc_min": {
+        "name": "Minimum charge level"
+      }
+    },
+    "switch": {
+      "abr": {
+        "name": "Adaptive minimum reserve"
+      },
+      "smart_charging": {
+        "name": "Smart charging"
+      },
+      "anti_tripping": {
+        "name": "Anti-tripping"
+      },
+      "led": {
+        "name": "LED display"
+      }
+    }
+  },
+  "exceptions": {
+    "not_connected": {
+      "message": "Not connected to the Azimut battery at {host}. The setting was not changed."
+    },
+    "publish_failed": {
+      "message": "Failed to send the setting to the Azimut battery: {error}"
     }
   }
 }

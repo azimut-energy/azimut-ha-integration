@@ -10,7 +10,7 @@ Home Assistant integration for Azimut Energy Systems (Azen). Monitor your energy
 > **ℹ️ Support Notice**
 > This integration is provided by Azimut Energy to enable sensor monitoring in Home Assistant.
 > However, **Azimut Energy does not provide support for Home Assistant configurations or setup**.
-> This integration solely exposes sensor data to Home Assistant - any questions about Home Assistant usage, automations, or dashboards should be directed to the [Home Assistant Community](https://community.home-assistant.io/).
+> This integration solely exposes sensor data and battery settings to Home Assistant - any questions about Home Assistant usage, automations, or dashboards should be directed to the [Home Assistant Community](https://community.home-assistant.io/).
 > For integration-specific issues, use [GitHub Issues](https://github.com/azimut-energy/azimut-ha-integration/issues).
 >
 > The integration is read-only: it does not control the battery from Home Assistant.
@@ -28,6 +28,7 @@ Home Assistant integration for Azimut Energy Systems (Azen). Monitor your energy
 - **Battery flows** - Charging from grid and solar, discharging to home and grid, ready for the Home Assistant Energy dashboard
 - **Solar production** - PV power and energy generation
 - **Consumption tracking** - Monitor your total power consumption
+- **Battery settings** - Change the same settings as the Azimut app (minimum charge level, adaptive reserve, smart charging, anti-tripping, LED display)
 
 ## Requirements
 
@@ -57,9 +58,12 @@ Home Assistant integration for Azimut Energy Systems (Azen). Monitor your energy
        ├── config_flow.py
        ├── const.py
        ├── diagnostics.py
+       ├── entity.py
        ├── manifest.json
        ├── mqtt_client.py
+       ├── number.py
        ├── sensor.py
+       ├── switch.py
        ├── strings.json
        └── translations/
            └── en.json
@@ -186,6 +190,30 @@ translated intent and its description is the intent key (`pre_charge`, ...),
 which is stable across languages: filter automations on the description. Use
 the `calendar.get_events` action to read upcoming windows from a script or
 template. The calendar is replaced every time the device receives a new plan.
+
+## Settings
+
+The integration also exposes the battery settings you can change in the Azimut
+app. They are listed under **Configuration** on the device page.
+
+| Entity | Type | What it changes |
+|--------|------|-----------------|
+| Minimum charge level | Number (%) | The battery does not discharge below this level (10 to 100 %, in steps of 5 %) |
+| Adaptive minimum reserve | Switch | Adaptive reserve (ABR): the battery adjusts its discharge to your solar production to preserve itself |
+| Smart charging | Switch | The battery charges when electricity is cheaper and discharges at peak times, following the cloud charge plan |
+| Anti-tripping | Switch | The battery absorbs solar surplus during high grid voltage periods, so your solar inverter trips less often |
+| LED display | Switch | Turns the LED strip on the battery on or off |
+
+A change made in Home Assistant is sent to the battery, which saves it and
+syncs it to the Azimut cloud: the Azimut app shows the new value, and a change
+made in the app shows up in Home Assistant.
+
+The entity only takes its new value once the battery confirms it. If the
+battery refuses a value, the entity keeps the previous one. If Home Assistant
+is not connected to the battery, the change fails with an error and nothing is
+sent.
+
+The LED display entity only appears on batteries with an LED strip.
 
 ## Energy Dashboard Integration
 

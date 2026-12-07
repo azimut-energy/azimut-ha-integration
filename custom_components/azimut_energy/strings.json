@@ -14,7 +14,7 @@
           "serial": "The serial number of your Azimut device (found on the label on the side of the battery, e.g., 504589, 365101, 024974)"
         }
       },
-      "zeroconf_confirm": { 
+      "zeroconf_confirm": {
         "title": "Azimut Battery Discovered",
         "description": "A new Azimut device has been discovered.\n\n**Serial:** {serial}\n**IP Address:** {host}\n\nDo you want to add this device?"
       },
@@ -188,6 +188,33 @@
       "sensor_count": {
         "name": "Discovered sensors"
       }
+    },
+    "number": {
+      "soc_min": {
+        "name": "Minimum charge level"
+      }
+    },
+    "switch": {
+      "abr": {
+        "name": "Adaptive minimum reserve"
+      },
+      "smart_charging": {
+        "name": "Smart charging"
+      },
+      "anti_tripping": {
+        "name": "Anti-tripping"
+      },
+      "led": {
+        "name": "LED display"
+      }
+    }
+  },
+  "exceptions": {
+    "not_connected": {
+      "message": "Not connected to the Azimut battery at {host}. The setting was not changed."
+    },
+    "publish_failed": {
+      "message": "Failed to send the setting to the Azimut battery: {error}"
     }
   }
 }

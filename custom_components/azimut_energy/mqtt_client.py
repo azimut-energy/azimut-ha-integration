@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import math
 import re
 import ssl
 from collections.abc import Callable
@@ -16,15 +17,21 @@ from .const import (
     get_binary_sensor_discovery_topic,
     get_binary_sensor_state_topic,
     get_discovery_topic,
+    get_number_discovery_topic,
+    get_number_state_topic,
     get_planning_topic,
     get_republish_command_topic,
     get_state_topic,
+    get_switch_discovery_topic,
+    get_switch_state_topic,
 )
 from .types import (
     BinarySensorDiscoveryPayload,
     DiscoveryPayload,
+    NumberDiscoveryPayload,
     PlanningPayload,
     StateValue,
+    SwitchDiscoveryPayload,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -33,6 +40,10 @@ _LOGGER = logging.getLogger(__name__)
 INITIAL_RECONNECT_DELAY = 1  # Start with 1 second
 MAX_RECONNECT_DELAY = 30  # Max 30 seconds between retries
 MESSAGE_TIMEOUT = 120  # Consider connection dead if no message for 2 minutes
+
+
+class MQTTNotConnectedError(Exception):
+    """Raised when publishing while the broker connection is down."""
 
 
 class AzimutMQTTClient:
@@ -73,6 +84,14 @@ class AzimutMQTTClient:
         ) = None
         self._binary_sensor_state_callback: Callable[[str, bool], None] | None = None
         self._planning_callback: Callable[[PlanningPayload | None], None] | None = None
+        self._number_discovery_callback: (
+            Callable[[NumberDiscoveryPayload], None] | None
+        ) = None
+        self._number_state_callback: Callable[[str, float], None] | None = None
+        self._switch_discovery_callback: (
+            Callable[[SwitchDiscoveryPayload], None] | None
+        ) = None
+        self._switch_state_callback: Callable[[str, str], None] | None = None
 
         # TLS context - created lazily to avoid blocking in __init__
         self._tls_context: ssl.SSLContext | None = None
@@ -84,6 +103,10 @@ class AzimutMQTTClient:
         self._binary_sensor_state_topic = get_binary_sensor_state_topic(serial)
         self._republish_command_topic = get_republish_command_topic(serial)
         self._planning_topic = get_planning_topic(serial)
+        self._number_discovery_topic = get_number_discovery_topic(serial)
+        self._number_state_topic = get_number_state_topic(serial)
+        self._switch_discovery_topic = get_switch_discovery_topic(serial)
+        self._switch_state_topic = get_switch_state_topic(serial)
 
         # Regex patterns for parsing topics
         # Sensor discovery: homeassistant/sensor/azen_{serial}/{sensor_id}/config
@@ -101,6 +124,20 @@ class AzimutMQTTClient:
         # Binary sensor state: azen/{serial}/binary_sensor/{sensor_id}/state
         self._binary_sensor_state_pattern = re.compile(
             rf"azen/{re.escape(serial)}/binary_sensor/([^/]+)/state"
+        )
+        # Setting discovery: homeassistant/{number|switch}/azen_{serial}/{id}/config
+        self._number_discovery_pattern = re.compile(
+            rf"homeassistant/number/azen_{re.escape(serial)}/([^/]+)/config"
+        )
+        self._switch_discovery_pattern = re.compile(
+            rf"homeassistant/switch/azen_{re.escape(serial)}/([^/]+)/config"
+        )
+        # Setting state: azen/{serial}/{number|switch}/{id}/state
+        self._number_state_pattern = re.compile(
+            rf"azen/{re.escape(serial)}/number/([^/]+)/state"
+        )
+        self._switch_state_pattern = re.compile(
+            rf"azen/{re.escape(serial)}/switch/([^/]+)/state"
         )
 
     def set_discovery_callback(
@@ -147,6 +184,48 @@ class AzimutMQTTClient:
         cleared.
         """
         self._planning_callback = callback
+
+    def set_number_discovery_callback(
+        self, callback: Callable[[NumberDiscoveryPayload], None]
+    ) -> None:
+        """Set callback for number (setting) discovery messages."""
+        self._number_discovery_callback = callback
+
+    def set_number_state_callback(self, callback: Callable[[str, float], None]) -> None:
+        """Set callback for number (setting) state messages.
+
+        Callback receives (state_topic, value).
+        """
+        self._number_state_callback = callback
+
+    def set_switch_discovery_callback(
+        self, callback: Callable[[SwitchDiscoveryPayload], None]
+    ) -> None:
+        """Set callback for switch (setting) discovery messages."""
+        self._switch_discovery_callback = callback
+
+    def set_switch_state_callback(self, callback: Callable[[str, str], None]) -> None:
+        """Set callback for switch (setting) state messages.
+
+        Callback receives (state_topic, payload). The payload is passed on as
+        text: only the switch knows its state_on / state_off from discovery.
+        """
+        self._switch_state_callback = callback
+
+    @property
+    def _subscriptions(self) -> list[str]:
+        """Return every topic this client subscribes to."""
+        return [
+            self._discovery_topic,
+            self._state_topic,
+            self._binary_sensor_discovery_topic,
+            self._binary_sensor_state_topic,
+            self._planning_topic,
+            self._number_discovery_topic,
+            self._number_state_topic,
+            self._switch_discovery_topic,
+            self._switch_state_topic,
+        ]
 
     def _create_tls_context(self) -> ssl.SSLContext | None:
         """Create TLS context if TLS is enabled (synchronous, for executor)."""
@@ -227,11 +306,8 @@ class AzimutMQTTClient:
             await client.__aenter__()
 
             # Subscribe to test connection
-            await client.subscribe(self._discovery_topic)
-            await client.subscribe(self._state_topic)
-            await client.subscribe(self._binary_sensor_discovery_topic)
-            await client.subscribe(self._binary_sensor_state_topic)
-            await client.subscribe(self._planning_topic)
+            for topic in self._subscriptions:
+                await client.subscribe(topic)
 
             _LOGGER.info(
                 "Connected to MQTT broker at %s:%s for device %s",
@@ -282,11 +358,8 @@ class AzimutMQTTClient:
 
                 async with self._client:
                     # Subscribe to topics
-                    await self._client.subscribe(self._discovery_topic)
-                    await self._client.subscribe(self._state_topic)
-                    await self._client.subscribe(self._binary_sensor_discovery_topic)
-                    await self._client.subscribe(self._binary_sensor_state_topic)
-                    await self._client.subscribe(self._planning_topic)
+                    for topic in self._subscriptions:
+                        await self._client.subscribe(topic)
 
                     _LOGGER.info(
                         "MQTT connected to %s:%s for device %s",
@@ -294,13 +367,7 @@ class AzimutMQTTClient:
                         self.port,
                         self.serial,
                     )
-                    _LOGGER.debug("Subscribed to: %s", self._discovery_topic)
-                    _LOGGER.debug("Subscribed to: %s", self._state_topic)
-                    _LOGGER.debug(
-                        "Subscribed to: %s", self._binary_sensor_discovery_topic
-                    )
-                    _LOGGER.debug("Subscribed to: %s", self._binary_sensor_state_topic)
-                    _LOGGER.debug("Subscribed to: %s", self._planning_topic)
+                    _LOGGER.debug("Subscribed to: %s", self._subscriptions)
 
                     self._notify_connected()
                     self._last_message_time = time.monotonic()
@@ -400,6 +467,26 @@ class AzimutMQTTClient:
 
                 if topic == self._planning_topic:
                     self._handle_planning_message(payload)
+                    continue
+
+                if self._number_discovery_pattern.match(topic):
+                    data = self._decode_discovery(payload)
+                    if data is not None and self._number_discovery_callback:
+                        self._number_discovery_callback(data)  # type: ignore[arg-type]
+                    continue
+
+                if self._switch_discovery_pattern.match(topic):
+                    data = self._decode_discovery(payload)
+                    if data is not None and self._switch_discovery_callback:
+                        self._switch_discovery_callback(data)  # type: ignore[arg-type]
+                    continue
+
+                if self._number_state_pattern.match(topic):
+                    self._handle_number_state_message(topic, payload)
+                    continue
+
+                if self._switch_state_pattern.match(topic):
+                    self._handle_switch_state_message(topic, payload)
                     continue
 
                 _LOGGER.debug("Unhandled topic: %s", topic)
@@ -533,6 +620,67 @@ class AzimutMQTTClient:
             _LOGGER.debug(
                 "Failed to parse binary sensor state value '%s': %s", payload, err
             )
+
+    @staticmethod
+    def _decode_discovery(payload: str) -> dict | None:
+        """Decode a discovery payload (JSON object, possibly double-encoded)."""
+        try:
+            data: object = json.loads(payload)
+            if isinstance(data, str):
+                data = json.loads(data)
+        except json.JSONDecodeError as err:
+            _LOGGER.debug("Failed to decode discovery JSON: %s", err)
+            return None
+
+        if not isinstance(data, dict):
+            _LOGGER.debug("Unexpected discovery payload: %s", type(data))
+            return None
+
+        _LOGGER.debug("Received discovery message: %s", data)
+        return data
+
+    @staticmethod
+    def _unquote(payload: str) -> str:
+        """Return a payload with an optional JSON string encoding removed."""
+        try:
+            parsed = json.loads(payload)
+        except json.JSONDecodeError:
+            return payload.strip()
+        return parsed.strip() if isinstance(parsed, str) else payload.strip()
+
+    def _handle_number_state_message(self, topic: str, payload: str) -> None:
+        """Handle a number (setting) state message: a plain number."""
+        text = self._unquote(payload)
+        try:
+            value = float(text)
+        except ValueError:
+            value = math.nan
+        if not math.isfinite(value):
+            _LOGGER.debug("Ignoring non-numeric number state %r on %s", text, topic)
+            return
+
+        _LOGGER.debug("Received number state update on %s: %s", topic, value)
+        if self._number_state_callback:
+            self._number_state_callback(topic, value)
+
+    def _handle_switch_state_message(self, topic: str, payload: str) -> None:
+        """Handle a switch (setting) state message, passed on as text."""
+        text = self._unquote(payload)
+        _LOGGER.debug("Received switch state update on %s: %s", topic, text)
+        if self._switch_state_callback:
+            self._switch_state_callback(topic, text)
+
+    async def publish(self, topic: str, payload: str) -> None:
+        """Publish a command (not retained) on the live connection.
+
+        Raises MQTTNotConnectedError when the broker connection is down, and
+        aiomqtt.MqttError when the publish itself fails.
+        """
+        if not self._connected or self._client is None:
+            raise MQTTNotConnectedError(f"Not connected to {self.host}:{self.port}")
+
+        await self._client.publish(topic, payload=payload, retain=False)
+        _LOGGER.debug("Published %r to %s", payload, topic)
 
     @property
     def is_connected(self) -> bool:

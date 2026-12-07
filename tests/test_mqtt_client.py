@@ -7,7 +7,10 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from custom_components.azimut_energy.mqtt_client import AzimutMQTTClient
+from custom_components.azimut_energy.mqtt_client import (
+    AzimutMQTTClient,
+    MQTTNotConnectedError,
+)
 
 
 @pytest.fixture
@@ -47,9 +50,20 @@ async def test_connect_success(mqtt_client: AzimutMQTTClient) -> None:
     assert result is True
     # connect() is for validation only, it disconnects after
     assert not mqtt_client.is_connected
-    # Discovery + state topics for both sensors and binary sensors
-    # discovery, state, binary discovery, binary state, planning
-    assert mock_aiomqtt_client.subscribe.call_count == 5
+    # Discovery + state topics for sensors, binary sensors, numbers and
+    # switches, plus the planning topic
+    subscribed = [c.args[0] for c in mock_aiomqtt_client.subscribe.call_args_list]
+    assert subscribed == [
+        "homeassistant/sensor/azen_ABC123/+/config",
+        "azen/ABC123/sensor/+/state",
+        "homeassistant/binary_sensor/azen_ABC123/+/config",
+        "azen/ABC123/binary_sensor/+/state",
+        "azen/ABC123/planning",
+        "homeassistant/number/azen_ABC123/+/config",
+        "azen/ABC123/number/+/state",
+        "homeassistant/switch/azen_ABC123/+/config",
+        "azen/ABC123/switch/+/state",
+    ]
 
 
 async def test_connect_failure(mqtt_client: AzimutMQTTClient) -> None:
@@ -546,3 +560,121 @@ async def test_planning_cleared_and_invalid(mqtt_client: AzimutMQTTClient) -> No
 async def test_planning_topic(mqtt_client: AzimutMQTTClient) -> None:
     """The plan is read from the device's HA-facing mirror."""
     assert mqtt_client._planning_topic == "azen/ABC123/planning"
+
+
+def _message(topic: str, payload: str) -> MagicMock:
+    """Return an aiomqtt-like message."""
+    message = MagicMock()
+    message.topic = topic
+    message.payload = payload.encode()
+    return message
+
+
+async def _feed(mqtt_client: AzimutMQTTClient, messages: list[MagicMock]) -> None:
+    """Run the listen loop over a fixed list of messages."""
+
+    async def message_iterator():
+        for message in messages:
+            yield message
+
+    mqtt_client._client = MagicMock()
+    mqtt_client._client.messages = message_iterator()
+    mqtt_client._running = True
+    await mqtt_client._listen_loop_with_timeout()
+
+
+async def test_setting_messages_routed(mqtt_client: AzimutMQTTClient) -> None:
+    """Number and switch discovery and state are routed to their callbacks."""
+    number_discovery: list = []
+    number_state: list = []
+    switch_discovery: list = []
+    switch_state: list = []
+    mqtt_client.set_number_discovery_callback(number_discovery.append)
+    mqtt_client.set_number_state_callback(
+        lambda topic, value: number_state.append((topic, value))
+    )
+    mqtt_client.set_switch_discovery_callback(switch_discovery.append)
+    mqtt_client.set_switch_state_callback(
+        lambda topic, value: switch_state.append((topic, value))
+    )
+
+    number_config = {"unique_id": "azen_ABC123_soc_min", "min": 10}
+    switch_config = {"unique_id": "azen_ABC123_led"}
+    await _feed(
+        mqtt_client,
+        [
+            _message(
+                "homeassistant/number/azen_ABC123/soc_min/config",
+                json.dumps(number_config),
+            ),
+            _message(
+                "homeassistant/switch/azen_ABC123/led/config",
+                json.dumps(json.dumps(switch_config)),
+            ),
+            _message("azen/ABC123/number/soc_min/state", "30"),
+            _message("azen/ABC123/number/soc_min/state", '"35.0"'),
+            _message("azen/ABC123/number/soc_min/state", "nan"),
+            _message("azen/ABC123/number/soc_min/state", "abc"),
+            _message("azen/ABC123/switch/led/state", "ON"),
+            _message("azen/ABC123/switch/led/state", '"OFF"'),
+            # Another device's settings are not ours
+            _message("azen/OTHER/switch/led/state", "ON"),
+            _message("homeassistant/switch/azen_OTHER/led/config", "{}"),
+        ],
+    )
+
+    assert number_discovery == [number_config]
+    assert switch_discovery == [switch_config]
+    assert number_state == [
+        ("azen/ABC123/number/soc_min/state", 30.0),
+        ("azen/ABC123/number/soc_min/state", 35.0),
+    ]
+    assert switch_state == [
+        ("azen/ABC123/switch/led/state", "ON"),
+        ("azen/ABC123/switch/led/state", "OFF"),
+    ]
+
+
+async def test_setting_discovery_invalid_ignored(
+    mqtt_client: AzimutMQTTClient,
+) -> None:
+    """Undecodable or non-object setting discovery payloads are dropped."""
+    received: list = []
+    mqtt_client.set_number_discovery_callback(received.append)
+
+    await _feed(
+        mqtt_client,
+        [
+            _message("homeassistant/number/azen_ABC123/soc_min/config", ""),
+            _message("homeassistant/number/azen_ABC123/soc_min/config", "[1]"),
+        ],
+    )
+
+    assert received == []
+
+
+async def test_publish_when_connected(mqtt_client: AzimutMQTTClient) -> None:
+    """A command is published, not retained, on the live connection."""
+    mqtt_client._client = MagicMock()
+    mqtt_client._client.publish = AsyncMock()
+    mqtt_client._connected = True
+
+    await mqtt_client.publish("azen/ABC123/command/led/set", "ON")
+
+    mqtt_client._client.publish.assert_awaited_once_with(
+        "azen/ABC123/command/led/set", payload="ON", retain=False
+    )
+
+
+async def test_publish_when_disconnected(mqtt_client: AzimutMQTTClient) -> None:
+    """Publishing without a connection raises instead of dropping the command."""
+    with pytest.raises(MQTTNotConnectedError):
+        await mqtt_client.publish("azen/ABC123/command/led/set", "ON")
+
+    # A client object left over from a dropped connection is not enough
+    mqtt_client._client = MagicMock()
+    mqtt_client._client.publish = AsyncMock()
+    mqtt_client._connected = False
+    with pytest.raises(MQTTNotConnectedError):
+        await mqtt_client.publish("azen/ABC123/command/led/set", "ON")
+    mqtt_client._client.publish.assert_not_awaited()
