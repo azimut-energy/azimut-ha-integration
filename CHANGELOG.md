@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.0](https://github.com/azimut-energy/azimut-ha-integration/compare/azimut-energy-v1.6.3...azimut-energy-v1.7.0) (2026-12-07)
+
+
+### Features
+
+* battery flow sensors for the Home Assistant 2026.12 Energy dashboard ([#43](https://github.com/azimut-energy/azimut-ha-integration/issues/43)) ([52fb4a8](https://github.com/azimut-energy/azimut-ha-integration/commit/52fb4a8cd1db97e596313476ec7ddaea76d779c7))
+
 ## [1.6.3](https://github.com/azimut-energy/azimut-ha-integration/compare/azimut-energy-v1.6.2...azimut-energy-v1.6.3) (2026-10-27)
 
 

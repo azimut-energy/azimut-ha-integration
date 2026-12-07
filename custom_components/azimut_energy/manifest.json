@@ -13,7 +13,7 @@
   "requirements": [
     "aiomqtt>=2.0.0"
   ],
-  "version": "1.6.3",
+  "version": "1.7.0",
   "zeroconf": [
     "_azimut-broker._tcp.local."
   ]
