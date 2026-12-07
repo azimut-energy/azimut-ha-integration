@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.0](https://github.com/azimut-energy/azimut-ha-integration/compare/azimut-energy-v1.7.0...azimut-energy-v1.8.0) (2026-12-07)
+
+
+### Features
+
+* change the battery settings from Home Assistant, as in the Azimut app ([#46](https://github.com/azimut-energy/azimut-ha-integration/issues/46)) ([89adebe](https://github.com/azimut-energy/azimut-ha-integration/commit/89adebe5809c9038303d9a5d5c8b85e17097d7b9))
+
 ## [1.7.0](https://github.com/azimut-energy/azimut-ha-integration/compare/azimut-energy-v1.6.3...azimut-energy-v1.7.0) (2026-12-07)
 
 
