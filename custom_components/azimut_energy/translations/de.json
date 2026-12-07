@@ -146,6 +146,33 @@
       "battery_energy_out": {
         "name": "Batterieenergie entladen"
       },
+      "battery_charge_from_grid_power": {
+        "name": "Batterieladung aus dem Netz (Leistung)"
+      },
+      "battery_charge_from_solar_power": {
+        "name": "Batterieladung aus Solar (Leistung)"
+      },
+      "battery_discharge_to_home_power": {
+        "name": "Batterieentladung ins Haus (Leistung)"
+      },
+      "battery_discharge_to_grid_power": {
+        "name": "Batterieentladung ins Netz (Leistung)"
+      },
+      "battery_charge_from_grid_energy": {
+        "name": "Batterieladung aus dem Netz (Energie)"
+      },
+      "battery_charge_from_solar_energy": {
+        "name": "Batterieladung aus Solar (Energie)"
+      },
+      "battery_discharge_to_home_energy": {
+        "name": "Batterieentladung ins Haus (Energie)"
+      },
+      "battery_discharge_to_grid_energy": {
+        "name": "Batterieentladung ins Netz (Energie)"
+      },
+      "battery_capacity_kwh": {
+        "name": "Batteriekapazität (kWh)"
+      },
       "grid_energy_in": {
         "name": "Energieimport aus dem Netz"
       },

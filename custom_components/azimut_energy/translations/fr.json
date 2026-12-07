@@ -146,6 +146,33 @@
       "battery_energy_out": {
         "name": "Énergie déchargée de la batterie"
       },
+      "battery_charge_from_grid_power": {
+        "name": "Charge de la batterie depuis le réseau (puissance)"
+      },
+      "battery_charge_from_solar_power": {
+        "name": "Charge de la batterie depuis le solaire (puissance)"
+      },
+      "battery_discharge_to_home_power": {
+        "name": "Décharge de la batterie vers la maison (puissance)"
+      },
+      "battery_discharge_to_grid_power": {
+        "name": "Décharge de la batterie vers le réseau (puissance)"
+      },
+      "battery_charge_from_grid_energy": {
+        "name": "Charge de la batterie depuis le réseau (énergie)"
+      },
+      "battery_charge_from_solar_energy": {
+        "name": "Charge de la batterie depuis le solaire (énergie)"
+      },
+      "battery_discharge_to_home_energy": {
+        "name": "Décharge de la batterie vers la maison (énergie)"
+      },
+      "battery_discharge_to_grid_energy": {
+        "name": "Décharge de la batterie vers le réseau (énergie)"
+      },
+      "battery_capacity_kwh": {
+        "name": "Capacité de la batterie (kWh)"
+      },
       "grid_energy_in": {
         "name": "Énergie importée du réseau"
       },
