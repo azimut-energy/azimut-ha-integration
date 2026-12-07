@@ -302,37 +302,28 @@ automation:
           message: "The battery charges from the grid from {{ as_timestamp(trigger.calendar_event.start) | timestamp_custom('%H:%M') }} to {{ as_timestamp(trigger.calendar_event.end) | timestamp_custom('%H:%M') }}"
 ```
 
-### Battery Charging from Solar Only
+### Battery Charging from Solar
 
 ```yaml
 automation:
   - alias: "Battery Charging from Solar"
     trigger:
       - platform: numeric_state
-        entity_id: sensor.azen_504589_battery_power
+        entity_id: sensor.azen_504589_battery_charge_from_solar_power
         above: 500
-    condition:
-      - condition: numeric_state
-        entity_id: sensor.azen_504589_pv_power
-        above: 1000
     action:
       - service: logbook.log
         data:
           name: "Battery"
-          message: "Charging at {{ states('sensor.azen_504589_battery_power') | float | round(0) }}W from solar"
+          message: "Charging at {{ states('sensor.azen_504589_battery_charge_from_solar_power') | float | round(0) }}W from solar"
 ```
-
-`battery_power` is positive while the battery charges. With the battery flow
-sensors, `sensor.azen_504589_battery_charge_from_solar_power` gives the solar
-share directly.
 
 ## Dashboard Examples
 
 ### Energy Flow Card
 
-Create a visual energy flow using the `power-flow-card-plus`. The card expects
-positive battery power while discharging, so `invert_state` flips the Azen
-sign (positive = charging):
+Create a visual energy flow using the `power-flow-card-plus`. The card reads
+positive battery power as consumption (charging), the same sign Azen publishes:
 
 ```yaml
 type: custom:power-flow-card-plus
@@ -340,7 +331,6 @@ entities:
   battery:
     entity: sensor.azen_504589_battery_power
     state_of_charge: sensor.azen_504589_battery_soc
-    invert_state: true
   grid:
     entity: sensor.azen_504589_grid_power
   solar:
