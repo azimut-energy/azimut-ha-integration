@@ -12,6 +12,8 @@ Home Assistant integration for Azimut Energy Systems (Azen). Monitor your energy
 > However, **Azimut Energy does not provide support for Home Assistant configurations or setup**.
 > This integration solely exposes sensor data to Home Assistant - any questions about Home Assistant usage, automations, or dashboards should be directed to the [Home Assistant Community](https://community.home-assistant.io/).
 > For integration-specific issues, use [GitHub Issues](https://github.com/azimut-energy/azimut-ha-integration/issues).
+>
+> The integration is read-only: it does not control the battery from Home Assistant.
 
 ## Features
 
@@ -23,6 +25,7 @@ Home Assistant integration for Azimut Energy Systems (Azen). Monitor your energy
 - **Diagnostics support** - Download diagnostic information for troubleshooting
 - **Grid monitoring** - Track power import/export and per-phase voltage
 - **Battery status** - State of charge, power, voltage, and capacity
+- **Battery flows** - Charging from grid and solar, discharging to home and grid, ready for the Home Assistant Energy dashboard
 - **Solar production** - PV power and energy generation
 - **Consumption tracking** - Monitor your total power consumption
 
@@ -131,9 +134,29 @@ Sensors are dynamically created based on your device configuration. Common senso
 | Sensor | Unit | Description |
 |--------|------|-------------|
 | Battery State of Charge | % | Current battery level |
-| Battery Power | W | Battery power (positive = discharging, negative = charging) |
+| Battery Power | W | Battery power (positive = charging, negative = discharging) |
 | Battery Voltage | V | Battery voltage |
 | Battery Capacity | Ah | Battery capacity |
+| Battery Capacity (kWh) | kWh | Nominal battery capacity (Ah × nominal voltage on G1/G2, rated kWh on G3) |
+| Battery Energy Charged | kWh | Total energy charged into the battery |
+| Battery Energy Discharged | kWh | Total energy discharged from the battery |
+
+### Battery Flow Sensors
+
+Each flow tells where the battery energy comes from or goes to. They use the
+same attribution as the Azimut app, so the numbers match. Power values are
+never negative.
+
+| Sensor | Unit | Description |
+|--------|------|-------------|
+| Battery Charge from Grid (power / energy) | W / kWh | Battery charging taken from the grid |
+| Battery Charge from Solar (power / energy) | W / kWh | Battery charging taken from solar |
+| Battery Discharge to Home (power / energy) | W / kWh | Battery discharge used by the home |
+| Battery Discharge to Grid (power / energy) | W / kWh | Battery discharge sent to the grid |
+
+The flow sensors and the kWh capacity sensor need an Azen software update
+(the `homeassistant-mqtt` component with battery flows). Each sensor appears in
+Home Assistant once the device publishes it.
 
 ### Solar Sensors
 
@@ -176,11 +199,38 @@ The Azimut Energy sensors are fully compatible with Home Assistant's Energy Dash
 - **Return to grid**: Select `Grid Energy Export`
 
 ### Solar Configuration
-- **Solar production**: Select `PV Energy`
+- **Solar production**: Select `PV Energy` (or `Total solar energy` when the system also has DC-coupled MPPT solar)
 
 ### Battery Configuration
-- **Battery energy in**: Use a helper to track energy charged
-- **Battery energy out**: Use a helper to track energy discharged
+
+Configure the grid and solar sources above as well: without them, Home
+Assistant shows a warning on the battery flows.
+
+#### Home Assistant 2026.12 or newer: separately for grid, solar and home
+
+Go to **Home battery storage** → **Add battery system**. Under **What does your
+battery measure?**, choose **Separately for grid, solar and home**, then fill in
+each direction:
+
+| Direction | Energy sensor (kWh) | Power sensor (W) |
+|-----------|---------------------|------------------|
+| Charging from the grid | `battery_charge_from_grid_energy` | `battery_charge_from_grid_power` |
+| Charging from solar | `battery_charge_from_solar_energy` | `battery_charge_from_solar_power` |
+| Discharging to your home | `battery_discharge_to_home_energy` | `battery_discharge_to_home_power` |
+| Discharging to the grid | `battery_discharge_to_grid_energy` | `battery_discharge_to_grid_power` |
+
+Also select:
+- **State of charge**: `battery_soc`
+- **Battery capacity**: `battery_capacity_kwh`
+
+These sensors need an Azen software update (the `homeassistant-mqtt` component
+with battery flows). Until the device publishes them, use the option below.
+
+#### Older Home Assistant versions: only total in and out
+
+Choose **Only total in and out** (on older versions, this is the only option):
+- **Energy going in to the battery**: `battery_energy_in` (Battery energy charged)
+- **Energy coming out of the battery**: `battery_energy_out` (Battery energy discharged)
 
 ## Example Automations
 
@@ -260,7 +310,7 @@ automation:
     trigger:
       - platform: numeric_state
         entity_id: sensor.azen_504589_battery_power
-        below: -500
+        above: 500
     condition:
       - condition: numeric_state
         entity_id: sensor.azen_504589_pv_power
@@ -269,21 +319,28 @@ automation:
       - service: logbook.log
         data:
           name: "Battery"
-          message: "Charging at {{ (states('sensor.azen_504589_battery_power') | float | abs) | round(0) }}W from solar"
+          message: "Charging at {{ states('sensor.azen_504589_battery_power') | float | round(0) }}W from solar"
 ```
+
+`battery_power` is positive while the battery charges. With the battery flow
+sensors, `sensor.azen_504589_battery_charge_from_solar_power` gives the solar
+share directly.
 
 ## Dashboard Examples
 
 ### Energy Flow Card
 
-Create a visual energy flow using the `power-flow-card`:
+Create a visual energy flow using the `power-flow-card-plus`. The card expects
+positive battery power while discharging, so `invert_state` flips the Azen
+sign (positive = charging):
 
 ```yaml
-type: custom:power-flow-card
+type: custom:power-flow-card-plus
 entities:
   battery:
     entity: sensor.azen_504589_battery_power
     state_of_charge: sensor.azen_504589_battery_soc
+    invert_state: true
   grid:
     entity: sensor.azen_504589_grid_power
   solar:

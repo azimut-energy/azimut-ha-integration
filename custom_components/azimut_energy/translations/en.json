@@ -146,6 +146,33 @@
       "battery_energy_out": {
         "name": "Battery energy discharged"
       },
+      "battery_charge_from_grid_power": {
+        "name": "Battery charge from grid (power)"
+      },
+      "battery_charge_from_solar_power": {
+        "name": "Battery charge from solar (power)"
+      },
+      "battery_discharge_to_home_power": {
+        "name": "Battery discharge to home (power)"
+      },
+      "battery_discharge_to_grid_power": {
+        "name": "Battery discharge to grid (power)"
+      },
+      "battery_charge_from_grid_energy": {
+        "name": "Battery charge from grid (energy)"
+      },
+      "battery_charge_from_solar_energy": {
+        "name": "Battery charge from solar (energy)"
+      },
+      "battery_discharge_to_home_energy": {
+        "name": "Battery discharge to home (energy)"
+      },
+      "battery_discharge_to_grid_energy": {
+        "name": "Battery discharge to grid (energy)"
+      },
+      "battery_capacity_kwh": {
+        "name": "Battery capacity (kWh)"
+      },
       "grid_energy_in": {
         "name": "Grid energy import"
       },

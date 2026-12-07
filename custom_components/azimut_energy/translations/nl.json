@@ -146,6 +146,33 @@
       "battery_energy_out": {
         "name": "Batterijenergie ontladen"
       },
+      "battery_charge_from_grid_power": {
+        "name": "Batterij laden van net (vermogen)"
+      },
+      "battery_charge_from_solar_power": {
+        "name": "Batterij laden van zonne-energie (vermogen)"
+      },
+      "battery_discharge_to_home_power": {
+        "name": "Batterij ontladen naar woning (vermogen)"
+      },
+      "battery_discharge_to_grid_power": {
+        "name": "Batterij ontladen naar net (vermogen)"
+      },
+      "battery_charge_from_grid_energy": {
+        "name": "Batterij laden van net (energie)"
+      },
+      "battery_charge_from_solar_energy": {
+        "name": "Batterij laden van zonne-energie (energie)"
+      },
+      "battery_discharge_to_home_energy": {
+        "name": "Batterij ontladen naar woning (energie)"
+      },
+      "battery_discharge_to_grid_energy": {
+        "name": "Batterij ontladen naar net (energie)"
+      },
+      "battery_capacity_kwh": {
+        "name": "Batterijcapaciteit (kWh)"
+      },
       "grid_energy_in": {
         "name": "Energie-import van net"
       },

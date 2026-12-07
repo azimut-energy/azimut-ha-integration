@@ -1120,3 +1120,105 @@ async def test_diagnostic_sensor_timer_cancelled_on_remove(
     unsub.assert_not_called()
     await sensor.async_remove()
     unsub.assert_called_once()
+
+
+_BATTERY_FLOW_IDS = [
+    f"battery_{flow}_{kind}"
+    for kind in ("power", "energy")
+    for flow in (
+        "charge_from_grid",
+        "charge_from_solar",
+        "discharge_to_home",
+        "discharge_to_grid",
+    )
+]
+
+
+def _discovery_payload(
+    sensor_id: str, unit: str, device_class: str, state_class: str
+) -> dict:
+    """Discovery payload as the Azen device publishes it."""
+    return {
+        "unique_id": f"azen_504589_{sensor_id}",
+        "name": sensor_id,
+        "state_topic": f"azen/504589/sensor/{sensor_id}/state",
+        "unit_of_measurement": unit,
+        "device_class": device_class,
+        "state_class": state_class,
+        "device": {"identifiers": ["azen_504589"]},
+    }
+
+
+@pytest.mark.parametrize(
+    ("sensor_id", "unit", "device_class", "state_class"),
+    [
+        *[
+            (sensor_id, "W", "power", "measurement")
+            for sensor_id in _BATTERY_FLOW_IDS
+            if sensor_id.endswith("_power")
+        ],
+        *[
+            (sensor_id, "kWh", "energy", "total_increasing")
+            for sensor_id in _BATTERY_FLOW_IDS
+            if sensor_id.endswith("_energy")
+        ],
+        ("battery_capacity_kwh", "kWh", "energy_storage", "measurement"),
+    ],
+)
+async def test_battery_flow_and_capacity_sensors(
+    hass: HomeAssistant,
+    mock_coordinator: MagicMock,
+    sensor_id: str,
+    unit: str,
+    device_class: str,
+    state_class: str,
+) -> None:
+    """The battery flow and kWh capacity sensors map to Energy dashboard classes."""
+    from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
+
+    payload = _discovery_payload(sensor_id, unit, device_class, state_class)
+    sensor = AzimutSensor(mock_coordinator, payload, "504589")
+
+    assert sensor.translation_key == sensor_id
+    assert sensor.device_class == SensorDeviceClass(device_class)
+    assert sensor.state_class == SensorStateClass(state_class)
+    assert sensor.native_unit_of_measurement == unit
+
+    with patch.object(sensor, "async_write_ha_state"):
+        sensor.update_value(12.5)
+    assert sensor.native_value == 12.5
+
+
+def _translation_files() -> list:
+    from pathlib import Path
+
+    base = Path(__file__).parent.parent / "custom_components" / "azimut_energy"
+    return [base / "strings.json", *sorted((base / "translations").glob("*.json"))]
+
+
+def _sensor_names(path) -> dict[str, str]:
+    import json
+
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return {key: entry["name"] for key, entry in data["entity"]["sensor"].items()}
+
+
+def test_new_battery_sensor_ids_are_translated() -> None:
+    """The battery flow and kWh capacity ids have a name in every language."""
+    for path in _translation_files():
+        names = _sensor_names(path)
+        for sensor_id in [*_BATTERY_FLOW_IDS, "battery_capacity_kwh"]:
+            assert names.get(sensor_id), f"{path.name}: {sensor_id}"
+
+
+def test_every_sensor_id_translated_in_every_language() -> None:
+    """Every sensor id in strings.json has a name in each translation file."""
+    files = _translation_files()
+    expected = set(_sensor_names(files[0]))
+    languages = {path.stem for path in files[1:]}
+    assert {"en", "fr", "nl", "de"} <= languages
+
+    for path in files[1:]:
+        names = _sensor_names(path)
+        assert set(names) == expected, path.name
+        assert all(names.values()), path.name

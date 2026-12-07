@@ -34,6 +34,7 @@ _LOGGER = logging.getLogger(__name__)
 DEVICE_CLASS_MAP: dict[str, SensorDeviceClass] = {
     "power": SensorDeviceClass.POWER,
     "energy": SensorDeviceClass.ENERGY,
+    "energy_storage": SensorDeviceClass.ENERGY_STORAGE,
     "voltage": SensorDeviceClass.VOLTAGE,
     "battery": SensorDeviceClass.BATTERY,
     "current": SensorDeviceClass.CURRENT,

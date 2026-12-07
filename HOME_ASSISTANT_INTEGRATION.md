@@ -113,6 +113,15 @@ The payload is a **plain numeric string** with 2 decimal places:
 | `battery_power` | Battery Power | W | power | measurement |
 | `battery_voltage` | Battery Voltage | V | voltage | measurement |
 | `battery_capacity` | Battery Capacity | Ah | *(none)* | measurement |
+| `battery_capacity_kwh` | Battery Capacity (kWh) | kWh | energy_storage | measurement |
+| `battery_charge_from_grid_power` | Battery Charge from Grid (power) | W | power | measurement |
+| `battery_charge_from_solar_power` | Battery Charge from Solar (power) | W | power | measurement |
+| `battery_discharge_to_home_power` | Battery Discharge to Home (power) | W | power | measurement |
+| `battery_discharge_to_grid_power` | Battery Discharge to Grid (power) | W | power | measurement |
+| `battery_charge_from_grid_energy` | Battery Charge from Grid (energy) | kWh | energy | total_increasing |
+| `battery_charge_from_solar_energy` | Battery Charge from Solar (energy) | kWh | energy | total_increasing |
+| `battery_discharge_to_home_energy` | Battery Discharge to Home (energy) | kWh | energy | total_increasing |
+| `battery_discharge_to_grid_energy` | Battery Discharge to Grid (energy) | kWh | energy | total_increasing |
 
 ### Solar Sensors
 
@@ -272,7 +281,7 @@ For a Python integration, subscribe to these topics:
 | Sensor | Positive | Negative |
 |--------|----------|----------|
 | `grid_power` | Importing from grid | Exporting to grid |
-| `battery_power` | Discharging | Charging |
+| `battery_power` | Charging | Discharging |
 | `pv_power` | Producing | N/A (always ≥ 0) |
 | `consumption_power` | Consuming | N/A (always ≥ 0) |
 
