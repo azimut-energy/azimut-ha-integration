@@ -46,6 +46,14 @@ async def test_diagnostics(hass: HomeAssistant, mock_config_entry: MagicMock) ->
     assert "mqtt_topics" in diagnostics
     assert "homeassistant/sensor/azen_504589" in diagnostics["mqtt_topics"]["discovery"]
     assert "azen/504589/sensor" in diagnostics["mqtt_topics"]["state"]
+    assert diagnostics["mqtt_topics"]["number_discovery"] == (
+        "homeassistant/number/azen_504589/+/config"
+    )
+    assert diagnostics["mqtt_topics"]["number_state"] == "azen/504589/number/+/state"
+    assert diagnostics["mqtt_topics"]["switch_discovery"] == (
+        "homeassistant/switch/azen_504589/+/config"
+    )
+    assert diagnostics["mqtt_topics"]["switch_state"] == "azen/504589/switch/+/state"
 
     assert "sensors" in diagnostics
     assert diagnostics["sensors"]["count"] == 0

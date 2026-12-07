@@ -26,8 +26,13 @@ CONF_SERIAL: Final[str] = "serial"
 # Sensor state topic: azen/{serial}/sensor/+/state
 # Binary sensor discovery topic: homeassistant/binary_sensor/azen_{serial}/+/config
 # Binary sensor state topic: azen/{serial}/binary_sensor/+/state
+# Setting discovery topics: homeassistant/{number|switch}/azen_{serial}/+/config
+# Setting state topics: azen/{serial}/{number|switch}/+/state
+# Setting command topics come from each discovery payload's command_topic
 SENSOR_DISCOVERY_TOPIC_PREFIX: Final[str] = "homeassistant/sensor"
 BINARY_SENSOR_DISCOVERY_TOPIC_PREFIX: Final[str] = "homeassistant/binary_sensor"
+NUMBER_DISCOVERY_TOPIC_PREFIX: Final[str] = "homeassistant/number"
+SWITCH_DISCOVERY_TOPIC_PREFIX: Final[str] = "homeassistant/switch"
 STATE_TOPIC_PREFIX: Final[str] = "azen"
 
 
@@ -49,6 +54,26 @@ def get_state_topic(serial: str) -> str:
 def get_binary_sensor_state_topic(serial: str) -> str:
     """Get the binary sensor state topic pattern for a device serial."""
     return f"{STATE_TOPIC_PREFIX}/{serial}/binary_sensor/+/state"
+
+
+def get_number_discovery_topic(serial: str) -> str:
+    """Get the number (setting) discovery topic pattern for a device serial."""
+    return f"{NUMBER_DISCOVERY_TOPIC_PREFIX}/azen_{serial}/+/config"
+
+
+def get_number_state_topic(serial: str) -> str:
+    """Get the number (setting) state topic pattern for a device serial."""
+    return f"{STATE_TOPIC_PREFIX}/{serial}/number/+/state"
+
+
+def get_switch_discovery_topic(serial: str) -> str:
+    """Get the switch (setting) discovery topic pattern for a device serial."""
+    return f"{SWITCH_DISCOVERY_TOPIC_PREFIX}/azen_{serial}/+/config"
+
+
+def get_switch_state_topic(serial: str) -> str:
+    """Get the switch (setting) state topic pattern for a device serial."""
+    return f"{STATE_TOPIC_PREFIX}/{serial}/switch/+/state"
 
 
 def get_planning_topic(serial: str) -> str:

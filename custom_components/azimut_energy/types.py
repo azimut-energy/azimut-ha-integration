@@ -81,6 +81,10 @@ class MQTTTopicsInfo(TypedDict):
 
     discovery: str
     state: str
+    number_discovery: str
+    number_state: str
+    switch_discovery: str
+    switch_state: str
 
 
 class SensorsInfo(TypedDict):
@@ -141,3 +145,34 @@ class BinarySensorDiscoveryPayload(TypedDict, total=False):
     payload_on: str
     payload_off: str
     device: DeviceInfoPayload
+
+
+class SettingDiscoveryPayload(TypedDict, total=False):
+    """MQTT discovery payload shared by the setting entities (number, switch)."""
+
+    unique_id: str
+    state_topic: str
+    command_topic: str
+    name: str
+    icon: str | None
+    entity_category: str | None
+    device: DeviceInfoPayload
+
+
+class NumberDiscoveryPayload(SettingDiscoveryPayload, total=False):
+    """MQTT number discovery payload structure."""
+
+    min: float
+    max: float
+    step: float
+    mode: str
+    unit_of_measurement: str | None
+
+
+class SwitchDiscoveryPayload(SettingDiscoveryPayload, total=False):
+    """MQTT switch discovery payload structure."""
+
+    payload_on: str
+    payload_off: str
+    state_on: str
+    state_off: str

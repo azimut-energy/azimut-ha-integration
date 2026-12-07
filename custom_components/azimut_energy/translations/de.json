@@ -188,9 +188,33 @@
       "sensor_count": {
         "name": "Erkannte Sensoren"
       }
+    },
+    "number": {
+      "soc_min": {
+        "name": "Energiereserve"
+      }
+    },
+    "switch": {
+      "abr": {
+        "name": "Automatische Reserve"
+      },
+      "smart_charging": {
+        "name": "Intelligentes Laden"
+      },
+      "anti_tripping": {
+        "name": "Anti-Tripping"
+      },
+      "led": {
+        "name": "LED-Streifen"
+      }
+    }
+  },
+  "exceptions": {
+    "not_connected": {
+      "message": "Keine Verbindung zur Azimut-Batterie unter {host}. Die Einstellung wurde nicht geändert."
+    },
+    "publish_failed": {
+      "message": "Die Einstellung konnte nicht an die Azimut-Batterie gesendet werden: {error}"
     }
   }
 }
-
-
-
