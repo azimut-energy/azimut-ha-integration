@@ -86,8 +86,9 @@ class AzimutSettingEntity(Entity, Generic[ValueT]):
             sw_version=device.get("sw_version"),
         )
 
-        # Unavailable until the device publishes the current value
-        self._attr_available = False
+        # Available with an unknown value until the device publishes one: a
+        # setting the box has never stored (no Smart Charging or LED key yet)
+        # has no state, and the first command is what creates it.
 
     @property
     def state_topic(self) -> str:
@@ -99,7 +100,6 @@ class AzimutSettingEntity(Entity, Generic[ValueT]):
         """Apply a state published by the device."""
         if not self._apply_state(value):
             return
-        self._attr_available = True
         # The entity may not be added yet: Home Assistant writes the state
         # when it adds it.
         if self.hass is not None:

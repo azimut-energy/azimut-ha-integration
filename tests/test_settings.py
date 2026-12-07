@@ -13,7 +13,7 @@ from homeassistant.const import (
     CONF_HOST,
     STATE_OFF,
     STATE_ON,
-    STATE_UNAVAILABLE,
+    STATE_UNKNOWN,
     EntityCategory,
 )
 from homeassistant.core import HomeAssistant
@@ -121,7 +121,7 @@ async def test_number_discovery_creates_entity(hass: HomeAssistant, box: Box) ->
 
     # No value until the device publishes one
     state = hass.states.get(entity_id)
-    assert state.state == STATE_UNAVAILABLE
+    assert state.state == STATE_UNKNOWN
 
     box.number_state(SOC_MIN_DISCOVERY["state_topic"], 30.0)
     await hass.async_block_till_done()
@@ -217,7 +217,7 @@ async def test_switch_discovery_and_state(
     assert er.async_get(hass).async_get(entity_id).entity_category == (
         EntityCategory.CONFIG
     )
-    assert hass.states.get(entity_id).state == STATE_UNAVAILABLE
+    assert hass.states.get(entity_id).state == STATE_UNKNOWN
 
     box.switch_state(discovery["state_topic"], "ON")
     await hass.async_block_till_done()
@@ -346,3 +346,17 @@ async def test_discovery_without_command_topic_ignored(
     await hass.async_block_till_done()
 
     assert hass.states.async_entity_ids("switch") == []
+
+
+async def test_switch_without_state_can_be_set(hass: HomeAssistant, box: Box) -> None:
+    """A setting the box never stored is unknown, and a command still goes out."""
+    discovery = switch_discovery("led")
+    box.switch_discovery(discovery)
+    await hass.async_block_till_done()
+    entity_id = entity_id_for(hass, "switch", "led")
+    assert hass.states.get(entity_id).state == STATE_UNKNOWN
+
+    await hass.services.async_call(
+        "switch", "turn_on", {ATTR_ENTITY_ID: entity_id}, blocking=True
+    )
+    box.client.publish.assert_awaited_once_with(f"azen/{SERIAL}/command/led/set", "ON")
