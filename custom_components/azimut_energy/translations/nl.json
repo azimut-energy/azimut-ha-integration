@@ -191,12 +191,12 @@
     },
     "number": {
       "soc_min": {
-        "name": "Minimaal laadniveau"
+        "name": "Energiereserve"
       }
     },
     "switch": {
       "abr": {
-        "name": "Adaptieve minimumreserve"
+        "name": "Automatische reserve"
       },
       "smart_charging": {
         "name": "Slim laden"
@@ -205,7 +205,7 @@
         "name": "Anti-uitschakeling"
       },
       "led": {
-        "name": "LED-weergave"
+        "name": "LED-strip"
       }
     }
   },

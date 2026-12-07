@@ -191,21 +191,21 @@
     },
     "number": {
       "soc_min": {
-        "name": "Niveau de charge minimum"
+        "name": "Réserve d'énergie"
       }
     },
     "switch": {
       "abr": {
-        "name": "Réserve minimale adaptative"
+        "name": "Réserve automatique"
       },
       "smart_charging": {
-        "name": "Smart charging"
+        "name": "Charge intelligente"
       },
       "anti_tripping": {
-        "name": "Anti-tripping"
+        "name": "Antidécrochage"
       },
       "led": {
-        "name": "Affichage LED"
+        "name": "Ruban LED"
       }
     }
   },

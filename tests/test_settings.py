@@ -34,7 +34,7 @@ DEVICE = {
 
 SOC_MIN_DISCOVERY = {
     "unique_id": f"azen_{SERIAL}_soc_min",
-    "name": "Minimum charge level",
+    "name": "Energy reserve",
     "state_topic": f"azen/{SERIAL}/number/soc_min/state",
     "command_topic": f"azen/{SERIAL}/command/soc_min/set",
     "min": 10,
@@ -133,7 +133,7 @@ async def test_number_discovery_creates_entity(hass: HomeAssistant, box: Box) ->
     assert state.attributes["step"] == 5
     assert state.attributes["mode"] == "slider"
     assert state.attributes["unit_of_measurement"] == "%"
-    assert state.attributes["friendly_name"] == f"Azen {SERIAL} Minimum charge level"
+    assert state.attributes["friendly_name"] == f"Azen {SERIAL} Energy reserve"
 
 
 async def test_number_duplicate_discovery(hass: HomeAssistant, box: Box) -> None:
@@ -199,10 +199,10 @@ async def test_state_before_discovery_is_kept(hass: HomeAssistant, box: Box) -> 
 @pytest.mark.parametrize(
     ("object_id", "name"),
     [
-        ("abr", "Adaptive minimum reserve"),
-        ("smart_charging", "Smart charging"),
+        ("abr", "Automatic reserve"),
+        ("smart_charging", "Smart Charging"),
         ("anti_tripping", "Anti-tripping"),
-        ("led", "LED display"),
+        ("led", "LED Strip"),
     ],
 )
 async def test_switch_discovery_and_state(
