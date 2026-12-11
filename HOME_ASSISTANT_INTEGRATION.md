@@ -6,7 +6,7 @@ This document describes the MQTT protocol used by the Azen energy system for int
 
 The Azen system publishes to an MQTT broker. Home Assistant should connect to this broker to receive sensor data.
 
-**Default broker**: `externalmqttbroker:1883` (configurable)
+**Broker**: the Azen's local MQTT broker, found by Zeroconf or entered by hand in the config flow.
 
 ## Auto-Discovery Protocol
 

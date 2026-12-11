@@ -1,6 +1,6 @@
 ## Description
 
-<!-- Provide a clear and concise description of what this PR does -->
+<!-- Provide a clear and concise description of what this PR does. This repository is public: describe the device side as "the battery" or "an Azen software update", never by internal component names or versions. -->
 
 ## Type of Change
 

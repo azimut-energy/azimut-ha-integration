@@ -947,7 +947,7 @@ async def test_total_solar_updated_via_state_callback(
 
 @pytest.fixture
 def intent_discovery_payload(sample_discovery_payload: dict) -> dict:
-    """Discovery payload of an enum text sensor, as homeassistant-mqtt sends it."""
+    """Discovery payload of an enum text sensor, as the device sends it."""
     return {
         "unique_id": "azen_ABC123_smart_charging_intent",
         "name": "Smart Charging Intent",
