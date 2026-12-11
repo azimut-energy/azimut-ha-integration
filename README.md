@@ -158,9 +158,8 @@ never negative.
 | Battery Discharge to Home (power / energy) | W / kWh | Battery discharge used by the home |
 | Battery Discharge to Grid (power / energy) | W / kWh | Battery discharge sent to the grid |
 
-The flow sensors and the kWh capacity sensor need an Azen software update
-(the `homeassistant-mqtt` component with battery flows). Each sensor appears in
-Home Assistant once the device publishes it.
+The flow sensors and the kWh capacity sensor need an Azen software update.
+Each sensor appears in Home Assistant once the device publishes it.
 
 ### Solar Sensors
 
@@ -251,8 +250,8 @@ Also select:
 - **State of charge**: `battery_soc`
 - **Battery capacity**: `battery_capacity_kwh`
 
-These sensors need an Azen software update (the `homeassistant-mqtt` component
-with battery flows). Until the device publishes them, use the option below.
+These sensors need an Azen software update. Until the device publishes them,
+use the option below.
 
 #### Older Home Assistant versions: only total in and out
 

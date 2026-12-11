@@ -244,6 +244,20 @@ The integration supports HA's diagnostic download feature. See `diagnostics.py` 
 4. **Availability**: Sensors become unavailable after 120s without updates
 5. **Zeroconf**: Discovers devices via `_azimut-broker._tcp` mDNS service
 
+## Public repository: no Azen internals
+
+This repository is public. Never name the Azen's internal software components
+(service, container or process names, internal hostnames, firmware or component
+versions) in anything that ends up on GitHub: commit messages, PR titles and
+descriptions, issues, review comments, release notes, the changelog, docs,
+code comments and test docstrings.
+
+Describe the device side only by what a user can see or do: "the battery",
+"an Azen software update", "once the device publishes this sensor", the MQTT
+topics and payloads this integration consumes. Internal end-to-end test setups
+go in the PR as "tested end to end against a real Azen", without listing what
+ran inside it.
+
 ## Version History
 
 See `CHANGELOG.md` for detailed release notes. Key recent changes:
