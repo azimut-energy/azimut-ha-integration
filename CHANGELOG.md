@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.1](https://github.com/azimut-energy/azimut-ha-integration/compare/azimut-energy-v1.8.0...azimut-energy-v1.8.1) (2026-12-11)
+
+
+### Documentation
+
+* keep Azen internals out of public text ([#48](https://github.com/azimut-energy/azimut-ha-integration/issues/48)) ([95ffdf3](https://github.com/azimut-energy/azimut-ha-integration/commit/95ffdf336d3c1177ab53c4853bb8cacf2020737b))
+
 ## [1.8.0](https://github.com/azimut-energy/azimut-ha-integration/compare/azimut-energy-v1.7.0...azimut-energy-v1.8.0) (2026-12-07)
 
 
